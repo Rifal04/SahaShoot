@@ -8,13 +8,15 @@ import {
   AdminSectionHeader,
   BilingualField,
 } from '../AdminShared';
+import type { AlertTone, ConfirmDialogOptions } from '../../ConfirmDialog';
 
 interface TestimonialsTabProps {
   lang: Lang;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, tone?: AlertTone) => void;
+  onConfirm: (opts: ConfirmDialogOptions) => void;
 }
 
-export function TestimonialsTab({ lang, onToast }: TestimonialsTabProps) {
+export function TestimonialsTab({ lang, onToast, onConfirm }: TestimonialsTabProps) {
   const {
     content,
     addTestimonial,
@@ -128,8 +130,18 @@ export function TestimonialsTab({ lang, onToast }: TestimonialsTabProps) {
                 <button
                   type="button"
                   onClick={() => {
-                    deleteTestimonial(t.id);
-                    onToast(isId ? 'Testimoni dihapus.' : 'Testimonial deleted.');
+                    onConfirm({
+                      title: isId ? 'Hapus Testimoni?' : 'Delete Testimonial?',
+                      message: isId
+                        ? `Testimoni dari "${t.author}" akan dihapus dari website.`
+                        : `Testimonial by "${t.author}" will be removed.`,
+                      tone: 'danger',
+                      confirmLabel: isId ? 'Ya, Hapus' : 'Yes, Delete',
+                      onConfirm: () => {
+                        deleteTestimonial(t.id);
+                        onToast(isId ? 'Testimoni dihapus.' : 'Testimonial deleted.', 'success');
+                      },
+                    });
                   }}
                   className="flex h-8 w-8 items-center justify-center rounded-full border border-red-500/30 text-red-300 cursor-pointer"
                 >

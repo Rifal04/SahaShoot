@@ -8,6 +8,7 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Sparkles,
   Sun,
   Trash2,
   Upload,
@@ -22,15 +23,17 @@ import {
   BilingualField,
   ImagePickerField,
 } from '../AdminShared';
+import type { AlertTone, ConfirmDialogOptions } from '../../ConfirmDialog';
 
 interface SettingsTabProps {
   lang: Lang;
   theme: ThemeMode;
   onSetTheme: (theme: ThemeMode) => void;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, tone?: AlertTone) => void;
+  onConfirm: (opts: ConfirmDialogOptions) => void;
 }
 
-export function SettingsTab({ lang, theme, onSetTheme, onToast }: SettingsTabProps) {
+export function SettingsTab({ lang, theme, onSetTheme, onToast, onConfirm }: SettingsTabProps) {
   const {
     content,
     updateSettings,
@@ -46,6 +49,7 @@ export function SettingsTab({ lang, theme, onSetTheme, onToast }: SettingsTabPro
     testSheetsConnection,
     pushAllToSheets,
     pullFromSheets,
+    formatSheetsLayout,
   } = useCms();
 
   const s = content.settings;
@@ -111,7 +115,15 @@ export function SettingsTab({ lang, theme, onSetTheme, onToast }: SettingsTabPro
     const res = await pullFromSheets();
     setSheetsBusy(false);
     setSheetsStatusText(res.message);
-    onToast(res.message);
+    onToast(res.message, res.ok ? 'success' : 'error');
+  };
+
+  const handleFormatSheets = async () => {
+    setSheetsBusy(true);
+    const res = await formatSheetsLayout();
+    setSheetsBusy(false);
+    setSheetsStatusText(res.message);
+    onToast(res.message, res.ok ? 'success' : 'error');
   };
 
   const handleExport = () => {
@@ -684,11 +696,33 @@ export function SettingsTab({ lang, theme, onSetTheme, onToast }: SettingsTabPro
               </button>
               <button
                 type="button"
+                disabled={sheetsBusy}
+                onClick={handleFormatSheets}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#D4A373]/50 bg-[#D4A373]/10 px-4 py-2 text-[12px] text-[#E2B68A] hover:bg-[#D4A373]/20 disabled:opacity-50 cursor-pointer"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {isId ? 'Rapikan Sheets & Kop Surat' : 'Format Sheets & Letterhead'}
+              </button>
+              <button
+                type="button"
                 onClick={() => {
-                  setSheetsUrl('');
-                  setUrlDraft('');
-                  setSheetsStatusText('');
-                  onToast(isId ? 'Koneksi Sheets diputus (Mode Lokal).' : 'Disconnected from Sheets.');
+                  onConfirm({
+                    title: isId ? 'Putus Koneksi Google Sheets?' : 'Disconnect Google Sheets?',
+                    message: isId
+                      ? 'Perubahan berikutnya tidak akan otomatis tersinkron ke Google Sheets sampai dihubungkan kembali.'
+                      : 'Subsequent edits will only save locally until reconnected.',
+                    tone: 'warning',
+                    confirmLabel: isId ? 'Ya, Putus Koneksi' : 'Disconnect',
+                    onConfirm: () => {
+                      setSheetsUrl('');
+                      setUrlDraft('');
+                      setSheetsStatusText('');
+                      onToast(
+                        isId ? 'Koneksi Sheets diputus (Mode Lokal).' : 'Disconnected from Sheets.',
+                        'warning',
+                      );
+                    },
+                  });
                 }}
                 className="rounded-full border border-red-500/30 px-3.5 py-2 text-[12px] text-red-300 cursor-pointer"
               >

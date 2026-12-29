@@ -21,10 +21,12 @@ import {
   BilingualField,
   ImagePickerField,
 } from '../AdminShared';
+import type { AlertTone, ConfirmDialogOptions } from '../../ConfirmDialog';
 
 interface PortfolioTabProps {
   lang: Lang;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, tone?: AlertTone) => void;
+  onConfirm: (opts: ConfirmDialogOptions) => void;
 }
 
 const EDIT_CATEGORIES: Exclude<PortfolioCategory, 'all'>[] = [
@@ -58,7 +60,7 @@ function emptyPortfolio(): PortfolioItem {
   };
 }
 
-export function PortfolioTab({ lang, onToast }: PortfolioTabProps) {
+export function PortfolioTab({ lang, onToast, onConfirm }: PortfolioTabProps) {
   const {
     content,
     addPortfolioItem,
@@ -219,8 +221,18 @@ export function PortfolioTab({ lang, onToast }: PortfolioTabProps) {
               <button
                 type="button"
                 onClick={() => {
-                  deletePortfolioItem(item.id);
-                  onToast(isId ? 'Karya dihapus.' : 'Project deleted.');
+                  onConfirm({
+                    title: isId ? 'Hapus Karya Portofolio?' : 'Delete Portfolio Project?',
+                    message: isId
+                      ? `Karya "${item.title[lang]}" akan dihapus dari portofolio website dan Google Sheets.`
+                      : `"${item.title[lang]}" will be removed from the portfolio.`,
+                    tone: 'danger',
+                    confirmLabel: isId ? 'Ya, Hapus' : 'Yes, Delete',
+                    onConfirm: () => {
+                      deletePortfolioItem(item.id);
+                      onToast(isId ? 'Karya berhasil dihapus.' : 'Project deleted.', 'success');
+                    },
+                  });
                 }}
                 aria-label="Delete project"
                 className="flex h-8 w-8 items-center justify-center rounded-full border border-red-500/30 text-red-300 hover:bg-red-500/10 cursor-pointer"

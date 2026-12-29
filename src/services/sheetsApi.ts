@@ -104,6 +104,10 @@ export function sheetsDeleteInquiry(url: string, auth: AdminAuthConfig, id: stri
   return postToSheets(url, { action: 'deleteInquiry', auth, id });
 }
 
+export function sheetsFormatSheets(url: string, auth: AdminAuthConfig) {
+  return postToSheets(url, { action: 'formatSheets', auth });
+}
+
 export function sheetsChangeCredentials(
   url: string,
   auth: AdminAuthConfig,

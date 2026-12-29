@@ -4,6 +4,7 @@ import type { Lang } from '../types';
 import { UI_COPY } from '../data/content';
 import { useCms } from '../context/CmsContext';
 import { formatExactPrice, formatPrice, localizedDate } from '../utils/format';
+import type { AlertTone, ConfirmDialogOptions } from './ConfirmDialog';
 
 interface BookingSectionProps {
   lang: Lang;
@@ -11,6 +12,8 @@ interface BookingSectionProps {
   selectedPackageId: string;
   onPackageChange: (pkgId: string) => void;
   prefillNote: string;
+  onToast: (msg: string, tone?: AlertTone) => void;
+  onConfirm: (opts: ConfirmDialogOptions) => void;
 }
 
 interface SubmittedRecord {
@@ -29,6 +32,8 @@ export function BookingSection({
   selectedPackageId,
   onPackageChange,
   prefillNote,
+  onToast,
+  onConfirm,
 }: BookingSectionProps) {
   const t = UI_COPY[lang].booking;
   const { content, addInquiry } = useCms();
@@ -66,13 +71,7 @@ export function BookingSection({
     );
   };
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !email.trim() || !date.trim()) {
-      setError(t.validationError);
-      return;
-    }
-    setError('');
+  const commitBooking = () => {
     const code = `SS-2026-${Math.floor(1000 + Math.random() * 9000)}`;
     const addonNames = selectedAddons
       .map((id) => content.addOns.find((a) => a.id === id)?.name[lang])
@@ -103,6 +102,48 @@ export function BookingSection({
       notes: notes.trim(),
     });
     setSubmitted(record);
+    onToast(
+      lang === 'id'
+        ? `Pesanan ${code} berhasil dikirim! Tim kami akan segera menghubungi Anda.`
+        : `Inquiry ${code} submitted! Our producer will reach out within 48 hours.`,
+      'success',
+    );
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !email.trim() || !date.trim()) {
+      setError(t.validationError);
+      onToast(t.validationError, 'warning');
+      return;
+    }
+    setError('');
+    const formattedTotal = formatExactPrice(grandTotalIdr, grandTotalUsd, currency);
+    const addonNames = selectedAddons
+      .map((id) => content.addOns.find((a) => a.id === id)?.name[lang])
+      .filter((x): x is string => Boolean(x));
+
+    onConfirm({
+      title: lang === 'id' ? 'Konfirmasi Pemesanan Sesi' : 'Confirm Booking Inquiry',
+      message:
+        lang === 'id'
+          ? 'Pastikan data rencana sesi kamu sudah benar sebelum dikirim ke produser kami.'
+          : 'Please double-check your booking details before sending to our producer.',
+      tone: 'info',
+      details: [
+        { label: t.nameLabel, value: name.trim() },
+        { label: t.dateLabel, value: localizedDate(date, lang) },
+        { label: t.locationLabel, value: location.trim() || 'Bandung / TBD' },
+        { label: t.serviceLabel, value: activePackage ? activePackage.name[lang] : 'Custom' },
+        ...(addonNames.length > 0
+          ? [{ label: t.addonsLabel, value: addonNames.join(', ') }]
+          : []),
+        { label: t.estimateTotal, value: formattedTotal },
+      ],
+      cancelLabel: lang === 'id' ? 'Kembali Edit' : 'Edit Details',
+      confirmLabel: lang === 'id' ? 'Ya, Kirim Pesanan' : 'Yes, Submit Inquiry',
+      onConfirm: commitBooking,
+    });
   };
 
   const resetForm = () => {

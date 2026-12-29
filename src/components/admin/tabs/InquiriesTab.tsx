@@ -2,17 +2,25 @@ import { useMemo, useState } from 'react';
 import {
   Download,
   ExternalLink,
+  FileSpreadsheet,
   Mail,
+  Printer,
   Search,
   Trash2,
 } from 'lucide-react';
 import type { InquiryStatus, Lang } from '../../../types';
 import { INQUIRY_STATUS_META, useCms } from '../../../context/CmsContext';
 import { AdminSectionHeader, AdminTextarea } from '../AdminShared';
+import {
+  exportInquiriesExcel,
+  printInquiriesLetterheadPdf,
+} from '../../../utils/exportReport';
+import type { AlertTone, ConfirmDialogOptions } from '../../ConfirmDialog';
 
 interface InquiriesTabProps {
   lang: Lang;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, tone?: AlertTone) => void;
+  onConfirm: (opts: ConfirmDialogOptions) => void;
 }
 
 const STATUSES: ('all' | InquiryStatus)[] = [
@@ -24,8 +32,8 @@ const STATUSES: ('all' | InquiryStatus)[] = [
   'cancelled',
 ];
 
-export function InquiriesTab({ lang, onToast }: InquiriesTabProps) {
-  const { inquiries, updateInquiry, deleteInquiry } = useCms();
+export function InquiriesTab({ lang, onToast, onConfirm }: InquiriesTabProps) {
+  const { content, inquiries, updateInquiry, deleteInquiry } = useCms();
   const [filter, setFilter] = useState<'all' | InquiryStatus>('all');
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(inquiries[0]?.id ?? null);
@@ -107,14 +115,55 @@ export function InquiriesTab({ lang, onToast }: InquiriesTabProps) {
             : 'Track and update booking requests submitted from the public form.'
         }
         action={
-          <button
-            type="button"
-            onClick={exportCsv}
-            className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] px-4 py-2 text-[12.5px] text-[#E5E2DC] hover:border-[#D4A373] hover:text-[#E2B68A] cursor-pointer"
-          >
-            <Download className="h-3.5 w-3.5" />
-            {isId ? 'Ekspor CSV' : 'Export CSV'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const ok = printInquiriesLetterheadPdf(filtered, content.settings, lang);
+                if (!ok) {
+                  onToast(
+                    isId
+                      ? 'Izinkan popup browser untuk membuka tampilan cetak PDF Kop Surat.'
+                      : 'Allow browser popups to open the letterhead print preview.',
+                    'warning',
+                  );
+                } else {
+                  onToast(
+                    isId ? 'Membuka pratinjau cetak PDF ber-Kop Surat.' : 'Opening letterhead PDF preview.',
+                    'info',
+                  );
+                }
+              }}
+              className="inline-flex items-center gap-2 rounded-full bg-[#D4A373] px-4 py-2 text-[12px] font-medium text-[#0B0B0D] hover:bg-[#E2B68A] cursor-pointer"
+            >
+              <Printer className="h-3.5 w-3.5" />
+              {isId ? 'PDF / Cetak (Kop Surat)' : 'PDF / Print (Letterhead)'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                exportInquiriesExcel(filtered, content.settings, lang);
+                onToast(
+                  isId
+                    ? 'File Excel (.xls) ber-Kop Surat berhasil diunduh!'
+                    : 'Styled Excel report with letterhead downloaded!',
+                  'success',
+                );
+              }}
+              className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-[12px] text-emerald-300 hover:bg-emerald-500/20 cursor-pointer"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              {isId ? 'Excel (Kop Surat)' : 'Excel (Letterhead)'}
+            </button>
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="inline-flex items-center gap-2 rounded-full border border-white/[0.14] px-3.5 py-2 text-[12px] text-[#E5E2DC] hover:border-[#D4A373] hover:text-[#E2B68A] cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" />
+              CSV
+            </button>
+          </div>
         }
       />
 
@@ -233,9 +282,19 @@ export function InquiriesTab({ lang, onToast }: InquiriesTabProps) {
                   <button
                     type="button"
                     onClick={() => {
-                      deleteInquiry(active.id);
-                      setSelectedId(null);
-                      onToast(isId ? 'Pesanan dihapus.' : 'Inquiry deleted.');
+                      onConfirm({
+                        title: isId ? 'Hapus Pesanan Booking?' : 'Delete Booking Inquiry?',
+                        message: isId
+                          ? `Pesanan dari "${active.name}" (${active.refId}) akan dihapus permanen dari daftar dan Google Sheets.`
+                          : `Inquiry from "${active.name}" (${active.refId}) will be permanently removed.`,
+                        tone: 'danger',
+                        confirmLabel: isId ? 'Ya, Hapus' : 'Yes, Delete',
+                        onConfirm: () => {
+                          deleteInquiry(active.id);
+                          setSelectedId(null);
+                          onToast(isId ? 'Pesanan berhasil dihapus.' : 'Inquiry deleted.', 'success');
+                        },
+                      });
                     }}
                     aria-label="Delete inquiry"
                     className="flex h-9 w-9 items-center justify-center rounded-full border border-red-500/30 text-red-300 hover:bg-red-500/10 cursor-pointer"

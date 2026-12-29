@@ -15,6 +15,13 @@ import { LightboxModal } from './components/LightboxModal';
 import { ShowreelModal } from './components/ShowreelModal';
 import { AdminLogin } from './components/admin/AdminLogin';
 import { AdminDashboard } from './components/admin/AdminDashboard';
+import {
+  ConfirmDialog,
+  ToastBanner,
+  type AlertTone,
+  type ConfirmDialogOptions,
+  type ToastItem,
+} from './components/ConfirmDialog';
 
 function getInitialLang(): Lang {
   try {
@@ -52,10 +59,19 @@ function AppInner() {
   const [prefillNote, setPrefillNote] = useState<string>('');
   const [lightboxItem, setLightboxItem] = useState<PortfolioItem | null>(null);
   const [reelChapter, setReelChapter] = useState<number | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastItem | null>(null);
+  const [dialog, setDialog] = useState<ConfirmDialogOptions | null>(null);
   const [route, setRoute] = useState<'site' | 'admin'>(() =>
     window.location.hash === '#admin' ? 'admin' : 'site',
   );
+
+  const showToast = useCallback((message: string, tone: AlertTone = 'success') => {
+    setToast({ message, tone });
+  }, []);
+
+  const showConfirm = useCallback((options: ConfirmDialogOptions) => {
+    setDialog(options);
+  }, []);
 
   useEffect(() => {
     const onHash = () => {
@@ -105,7 +121,7 @@ function AppInner() {
 
   useEffect(() => {
     if (!toast) return;
-    const timer = window.setTimeout(() => setToast(null), 2600);
+    const timer = window.setTimeout(() => setToast(null), 3200);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -129,14 +145,15 @@ function AppInner() {
   const handleSelectPackage = useCallback(
     (pkgId: string) => {
       setSelectedPackageId(pkgId);
-      setToast(
+      showToast(
         lang === 'id'
           ? 'Paket dipilih & siap dihitung pada formulir booking.'
           : 'Package selected & added to your booking estimator.',
+        'info',
       );
       scrollToBooking();
     },
-    [lang, scrollToBooking],
+    [lang, scrollToBooking, showToast],
   );
 
   const handleBookSimilar = useCallback(
@@ -177,7 +194,8 @@ function AppInner() {
             theme={theme}
             onToggleTheme={toggleTheme}
             onBackToSite={backToSite}
-            onToast={setToast}
+            onToast={showToast}
+            onConfirm={showConfirm}
           />
         ) : (
           <AdminLogin
@@ -187,14 +205,10 @@ function AppInner() {
             onBackToSite={backToSite}
           />
         )}
-        {toast && (
-          <div
-            role="status"
-            className="fixed right-6 bottom-6 z-[60] rounded-full border border-[#D4A373]/50 bg-[#141418]/95 px-5 py-3 font-mono text-[11.5px] text-[#E2B68A] shadow-2xl backdrop-blur-xl animate-fade-up"
-          >
-            {toast}
-          </div>
+        {dialog && (
+          <ConfirmDialog options={dialog} lang={lang} onClose={() => setDialog(null)} />
         )}
+        {toast && <ToastBanner toast={toast} onClose={() => setToast(null)} />}
       </>
     );
   }
@@ -229,6 +243,8 @@ function AppInner() {
           selectedPackageId={selectedPackageId}
           onPackageChange={setSelectedPackageId}
           prefillNote={prefillNote}
+          onToast={showToast}
+          onConfirm={showConfirm}
         />
       </main>
 
@@ -259,14 +275,11 @@ function AppInner() {
         />
       )}
 
-      {toast && (
-        <div
-          role="status"
-          className="fixed right-6 bottom-6 z-50 rounded-full border border-[#D4A373]/50 bg-[#141418]/95 px-5 py-3 font-mono text-[11.5px] text-[#E2B68A] shadow-2xl backdrop-blur-xl animate-fade-up"
-        >
-          {toast}
-        </div>
+      {dialog && (
+        <ConfirmDialog options={dialog} lang={lang} onClose={() => setDialog(null)} />
       )}
+
+      {toast && <ToastBanner toast={toast} onClose={() => setToast(null)} />}
     </div>
   );
 }

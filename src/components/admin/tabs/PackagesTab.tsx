@@ -10,10 +10,12 @@ import {
   AdminSelect,
   BilingualField,
 } from '../AdminShared';
+import type { AlertTone, ConfirmDialogOptions } from '../../ConfirmDialog';
 
 interface PackagesTabProps {
   lang: Lang;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, tone?: AlertTone) => void;
+  onConfirm: (opts: ConfirmDialogOptions) => void;
 }
 
 function emptyPackage(count: number): PackageItem {
@@ -34,7 +36,7 @@ function emptyPackage(count: number): PackageItem {
   };
 }
 
-export function PackagesTab({ lang, onToast }: PackagesTabProps) {
+export function PackagesTab({ lang, onToast, onConfirm }: PackagesTabProps) {
   const {
     content,
     addPackage,
@@ -171,8 +173,18 @@ export function PackagesTab({ lang, onToast }: PackagesTabProps) {
                 type="button"
                 disabled={content.packages.length <= 1}
                 onClick={() => {
-                  deletePackage(pkg.id);
-                  onToast(isId ? 'Paket dihapus.' : 'Package deleted.');
+                  onConfirm({
+                    title: isId ? 'Hapus Paket Harga?' : 'Delete Package?',
+                    message: isId
+                      ? `Paket "${pkg.name[lang]}" akan dihapus dari halaman paket dan formulir booking.`
+                      : `Package "${pkg.name[lang]}" will be removed from pricing and booking.`,
+                    tone: 'danger',
+                    confirmLabel: isId ? 'Ya, Hapus' : 'Yes, Delete',
+                    onConfirm: () => {
+                      deletePackage(pkg.id);
+                      onToast(isId ? 'Paket berhasil dihapus.' : 'Package deleted.', 'success');
+                    },
+                  });
                 }}
                 className="flex h-9 w-9 items-center justify-center rounded-full border border-red-500/30 text-red-300 disabled:opacity-30 cursor-pointer"
               >
@@ -240,8 +252,18 @@ export function PackagesTab({ lang, onToast }: PackagesTabProps) {
                 <button
                   type="button"
                   onClick={() => {
-                    deleteAddOn(addon.id);
-                    onToast(isId ? 'Add-on dihapus.' : 'Add-on removed.');
+                    onConfirm({
+                      title: isId ? 'Hapus Layanan Add-On?' : 'Delete Add-On?',
+                      message: isId
+                        ? `Layanan tambahan "${addon.name[lang]}" akan dihapus dari estimasi booking.`
+                        : `Add-on "${addon.name[lang]}" will be removed from the booking estimator.`,
+                      tone: 'danger',
+                      confirmLabel: isId ? 'Ya, Hapus' : 'Yes, Delete',
+                      onConfirm: () => {
+                        deleteAddOn(addon.id);
+                        onToast(isId ? 'Add-on dihapus.' : 'Add-on removed.', 'success');
+                      },
+                    });
                   }}
                   className="flex h-7 w-7 items-center justify-center rounded-full border border-red-500/30 text-red-300 cursor-pointer"
                 >

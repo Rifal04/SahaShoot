@@ -25,6 +25,7 @@ import {
   sheetsAddInquiry,
   sheetsChangeCredentials,
   sheetsDeleteInquiry,
+  sheetsFormatSheets,
   sheetsGetPublicContent,
   sheetsLogin,
   sheetsPing,
@@ -143,6 +144,7 @@ interface CmsContextValue {
   testSheetsConnection: (url?: string) => Promise<{ ok: boolean; message: string }>;
   pushAllToSheets: () => Promise<{ ok: boolean; message: string }>;
   pullFromSheets: () => Promise<{ ok: boolean; message: string }>;
+  formatSheetsLayout: () => Promise<{ ok: boolean; message: string }>;
 
   // Auth
   login: (username: string, password: string) => boolean;
@@ -388,6 +390,21 @@ export function CmsProvider({ children }: { children: ReactNode }) {
     setSyncMessage(null);
     return { ok: true, message: 'Data terbaru berhasil ditarik dari Google Sheets!' };
   }, [sheetsUrl, isAuthenticated, sessionCreds, authConfig]);
+
+  const formatSheetsLayout = useCallback(async () => {
+    if (!sheetsUrl) return { ok: false, message: 'URL Google Sheets belum terhubung.' };
+    const res = await sheetsFormatSheets(sheetsUrl, sessionCreds ?? authConfig);
+    if (res.ok) {
+      return {
+        ok: true,
+        message: res.message ?? 'Tampilan Google Sheets & Kop Surat berhasil dirapikan!',
+      };
+    }
+    return {
+      ok: false,
+      message: res.error ?? 'Gagal merapikan Sheets. Pastikan Code.gs sudah diperbarui ke versi terbaru (New version).',
+    };
+  }, [sheetsUrl, sessionCreds, authConfig]);
 
   const clearStorageError = useCallback(() => setStorageError(null), []);
 
@@ -775,6 +792,7 @@ export function CmsProvider({ children }: { children: ReactNode }) {
         testSheetsConnection,
         pushAllToSheets,
         pullFromSheets,
+        formatSheetsLayout,
         login,
         loginAsync,
         logout,

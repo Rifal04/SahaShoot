@@ -17,6 +17,7 @@ import {
 import type { Lang, ThemeMode } from '../../types';
 import { useCms } from '../../context/CmsContext';
 import { BrandMark } from '../BrandMark';
+import type { AlertTone, ConfirmDialogOptions } from '../ConfirmDialog';
 import { OverviewTab, type AdminTabKey } from './tabs/OverviewTab';
 import { InquiriesTab } from './tabs/InquiriesTab';
 import { PortfolioTab } from './tabs/PortfolioTab';
@@ -31,7 +32,8 @@ interface AdminDashboardProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onBackToSite: () => void;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, tone?: AlertTone) => void;
+  onConfirm: (opts: ConfirmDialogOptions) => void;
 }
 
 export function AdminDashboard({
@@ -41,6 +43,7 @@ export function AdminDashboard({
   onToggleTheme,
   onBackToSite,
   onToast,
+  onConfirm,
 }: AdminDashboardProps) {
   const {
     content,
@@ -322,11 +325,21 @@ export function AdminDashboard({
           {activeTab === 'overview' && (
             <OverviewTab lang={lang} onNavigateTab={selectTab} onToast={onToast} />
           )}
-          {activeTab === 'inquiries' && <InquiriesTab lang={lang} onToast={onToast} />}
-          {activeTab === 'portfolio' && <PortfolioTab lang={lang} onToast={onToast} />}
-          {activeTab === 'showreel' && <ShowreelTab lang={lang} onToast={onToast} />}
-          {activeTab === 'packages' && <PackagesTab lang={lang} onToast={onToast} />}
-          {activeTab === 'testimonials' && <TestimonialsTab lang={lang} onToast={onToast} />}
+          {activeTab === 'inquiries' && (
+            <InquiriesTab lang={lang} onToast={onToast} onConfirm={onConfirm} />
+          )}
+          {activeTab === 'portfolio' && (
+            <PortfolioTab lang={lang} onToast={onToast} onConfirm={onConfirm} />
+          )}
+          {activeTab === 'showreel' && (
+            <ShowreelTab lang={lang} onToast={onToast} onConfirm={onConfirm} />
+          )}
+          {activeTab === 'packages' && (
+            <PackagesTab lang={lang} onToast={onToast} onConfirm={onConfirm} />
+          )}
+          {activeTab === 'testimonials' && (
+            <TestimonialsTab lang={lang} onToast={onToast} onConfirm={onConfirm} />
+          )}
           {activeTab === 'settings' && (
             <SettingsTab
               lang={lang}
@@ -335,6 +348,7 @@ export function AdminDashboard({
                 if (mode !== theme) onToggleTheme();
               }}
               onToast={onToast}
+              onConfirm={onConfirm}
             />
           )}
         </main>

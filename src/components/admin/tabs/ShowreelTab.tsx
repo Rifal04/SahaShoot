@@ -9,10 +9,12 @@ import {
   BilingualField,
   ImagePickerField,
 } from '../AdminShared';
+import type { AlertTone, ConfirmDialogOptions } from '../../ConfirmDialog';
 
 interface ShowreelTabProps {
   lang: Lang;
-  onToast: (msg: string) => void;
+  onToast: (msg: string, tone?: AlertTone) => void;
+  onConfirm: (opts: ConfirmDialogOptions) => void;
 }
 
 function emptyChapter(idx: number): ShowreelChapter {
@@ -29,7 +31,7 @@ function emptyChapter(idx: number): ShowreelChapter {
   };
 }
 
-export function ShowreelTab({ lang, onToast }: ShowreelTabProps) {
+export function ShowreelTab({ lang, onToast, onConfirm }: ShowreelTabProps) {
   const {
     content,
     updateSettings,
@@ -177,8 +179,18 @@ export function ShowreelTab({ lang, onToast }: ShowreelTabProps) {
                 type="button"
                 disabled={content.showreelChapters.length <= 1}
                 onClick={() => {
-                  deleteShowreelChapter(ch.id);
-                  onToast(isId ? 'Bab dihapus.' : 'Chapter removed.');
+                  onConfirm({
+                    title: isId ? 'Hapus Bab Showreel?' : 'Delete Showreel Chapter?',
+                    message: isId
+                      ? `Adegan "${ch.title[lang]}" akan dihapus dari pemutar showreel.`
+                      : `Chapter "${ch.title[lang]}" will be removed from the showreel.`,
+                    tone: 'danger',
+                    confirmLabel: isId ? 'Ya, Hapus' : 'Yes, Delete',
+                    onConfirm: () => {
+                      deleteShowreelChapter(ch.id);
+                      onToast(isId ? 'Bab showreel dihapus.' : 'Chapter removed.', 'success');
+                    },
+                  });
                 }}
                 className="flex h-8 w-8 items-center justify-center rounded-full border border-red-500/30 text-red-300 disabled:opacity-30 cursor-pointer"
               >
