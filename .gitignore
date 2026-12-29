@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Local env files
+.env
+.env.local
+.env.*.local
+
+# Generated zip archive
+*.zip
+
+# Editor / OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
